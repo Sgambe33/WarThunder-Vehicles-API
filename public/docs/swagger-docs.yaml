@@ -216,6 +216,13 @@ paths:
 
 components:
   schemas:
+    IntBoolean:
+      type: integer
+      enum:
+      - 0
+      - 1
+      description: Boolean stored in SQLite and returned as an integer (1 = true, 0 = false), not as a JSON true/false.
+      example: 0
     VehicleGeneric:
       type: object
       properties:
@@ -249,14 +256,15 @@ components:
         release_date:
           type: string
           format: date-time
+          nullable: true
         is_premium:
-          type: boolean
+          $ref: "#/components/schemas/IntBoolean"
         is_pack:
-          type: boolean
+          $ref: "#/components/schemas/IntBoolean"
         on_marketplace:
-          type: boolean
+          $ref: "#/components/schemas/IntBoolean"
         squadron_vehicle:
-          type: boolean
+          $ref: "#/components/schemas/IntBoolean"
         value:
           type: integer
           format: int32
@@ -283,15 +291,13 @@ components:
           minItems: 0
           maxItems: 3
           items:
-            type: integer
-            format: int32
+            type: number
         turret_armor:
           type: array
           minItems: 0
           maxItems: 3
           items:
-            type: integer
-            format: int32
+            type: number
         images:
           type: object
           properties:
@@ -344,15 +350,15 @@ components:
           type: integer
           format: int32
         is_premium:
-          type: boolean
+          $ref: "#/components/schemas/IntBoolean"
         is_pack:
-          type: boolean
+          $ref: "#/components/schemas/IntBoolean"
         on_marketplace:
-          type: boolean
+          $ref: "#/components/schemas/IntBoolean"
         squadron_vehicle:
-          type: boolean
+          $ref: "#/components/schemas/IntBoolean"
         has_nation_bonus:
-          type: boolean
+          $ref: "#/components/schemas/IntBoolean"
         ge_cost:
           type: integer
           format: int32
@@ -374,13 +380,11 @@ components:
           minItems: 0
           maxItems: 3
           items:
-            type: integer
-            format: int32
+            type: number
         turret_armor:
           type: array
           items:
-            type: integer
-            format: int32
+            type: number
           minItems: 0
           maxItems: 3
         mass:
@@ -450,11 +454,9 @@ components:
               type: integer
               format: int32
             max_rpm:
-              type: integer
-              format: int32
+              type: number
             min_rpm:
-              type: integer
-              format: int32
+              type: number
             max_speed_ab:
               type: integer
               format: int32
@@ -478,8 +480,7 @@ components:
                 type: integer
                 format: int32
               repair_coeff:
-                type: integer
-                format: int32
+                type: number
               value:
                 type: integer
                 format: int32
@@ -496,6 +497,9 @@ components:
                 type: string
               icon:
                 type: string
+              add_br:
+                type: number
+                description: Battle rating increase when this modification is researched (0 if none)
         ir_devices:
           type: object
           properties:
@@ -601,21 +605,21 @@ components:
         ballistic_computer:
           type: object
           properties:
-            has_gun_ccip:
+            gun_ccip:
               type: boolean
-            has_turret_ccip:
+            turret_ccip:
               type: boolean
-            has_bombs_ccip:
+            bombs_ccip:
               type: boolean
-            has_rocket_ccip:
+            rocket_ccip:
               type: boolean
-            has_gun_ccrp:
+            gun_ccrp:
               type: boolean
-            has_turret_ccrp:
+            turret_ccrp:
               type: boolean
-            has_bombs_ccrp:
+            bombs_ccrp:
               type: boolean
-            has_rocket_ccrp:
+            rocket_ccrp:
               type: boolean
         aerodynamics:
           type: object
@@ -627,23 +631,19 @@ components:
             wing_area:
               type: number
             empty_weight:
-              type: integer
-              format: int32
+              type: number
             max_takeoff_weight:
-              type: integer
-              format: int32
+              type: number
             max_altitude:
-              type: integer
-              format: int32
+              type: number
             turn_time:
               type: number
             runway_length_required:
               type: number
             max_speed_at_altitude:
-              type: integer
-              format: int32
+              type: number
         has_customizable_weapons:
-          type: boolean
+          $ref: "#/components/schemas/IntBoolean"
         weapons:
           type: array
           items:
@@ -671,17 +671,15 @@ components:
                     mass:
                       type: number
                     speed:
-                      type: integer
-                      format: int32
+                      type: number
                     max_distance:
-                      type: integer
-                      format: int32
+                      type: number
                     explosive_type:
                       type: string
                       format: nullable
                     explosive_mass:
-                      type: string
-                      format: nullable
+                      type: number
+                      nullable: true
         presets:
           type: array
           items:
@@ -715,11 +713,11 @@ components:
                           mass:
                             type: number
                           speed:
-                            type: integer
-                            format: "int32,nullable"
+                            type: number
+                            nullable: true
                           max_distance:
-                            type: integer
-                            format: "int32,nullable"
+                            type: number
+                            nullable: true
                           explosive_type:
                             type: string
                             format: nullable
@@ -727,68 +725,11 @@ components:
                             type: number
                             format: nullable
         customizable_presets:
-          type: object
-          properties:
-            max_load:
-              type: integer
-              format: int32
-            max_load_left_wing:
-              type: integer
-              format: int32
-            max_load_right_wing:
-              type: integer
-              format: int32
-            max_disbalance:
-              type: integer
-              format: int32
-            pylons:
-              type: array
-              items:
-                type: object
-                properties:
-                  index:
-                    type: integer
-                    format: int32
-                  used_for_disbalance:
-                    type: boolean
-                  selectable_weapons:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        name:
-                          type: string
-                        weapon_type:
-                          type: string
-                        count:
-                          type: integer
-                          format: int32
-                        ammos:
-                          type: array
-                          items:
-                            type: object
-                            properties:
-                              name:
-                                type: string
-                                format: nullable
-                              type:
-                                type: string
-                              caliber:
-                                type: number
-                              mass:
-                                type: number
-                              speed:
-                                type: integer
-                                format: "int32, nullable"
-                              max_distance:
-                                type: integer
-                                format: "int32, nullable"
-                              explosive_type:
-                                type: string
-                                format: nullable
-                              explosive_mass:
-                                type: number
-                                format: nullable
+          description: Customizable loadout data; an empty array when has_customizable_weapons is false
+          oneOf:
+          - $ref: "#/components/schemas/CustomizablePresets"
+          - type: array
+            maxItems: 0
         gun_depression:
           type: number
           nullable: true
@@ -816,7 +757,8 @@ components:
           nullable: true
           description: Type of rangefinder (e.g. laser, optical)
         has_ess:
-          type: boolean
+          allOf:
+          - $ref: "#/components/schemas/IntBoolean"
           description: Whether the vehicle has an Engine Smoke Generating System (ESS)
         displacement:
           type: number
@@ -852,10 +794,12 @@ components:
         irst:
           $ref: "#/components/schemas/Irst"
         has_maw:
-          type: boolean
+          allOf:
+          - $ref: "#/components/schemas/IntBoolean"
           description: Whether vehicle is equipped with Missile Approach Warning (MAW) system
         has_lws:
-          type: boolean
+          allOf:
+          - $ref: "#/components/schemas/IntBoolean"
           description: Whether vehicle is equipped with Laser Warning System (LWS)
         versions:
           type: array
@@ -869,6 +813,65 @@ components:
               type: string
             techtree:
               type: string
+    CustomizablePresets:
+      type: object
+      properties:
+        max_load:
+          type: number
+        max_load_left_wing:
+          type: number
+        max_load_right_wing:
+          type: number
+        max_disbalance:
+          type: number
+        pylons:
+          type: array
+          items:
+            type: object
+            properties:
+              index:
+                type: integer
+                format: int32
+              used_for_disbalance:
+                type: boolean
+              selectable_weapons:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    weapon_type:
+                      type: string
+                    count:
+                      type: integer
+                      format: int32
+                    ammos:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          name:
+                            type: string
+                            format: nullable
+                          type:
+                            type: string
+                          caliber:
+                            type: number
+                          mass:
+                            type: number
+                          speed:
+                            type: number
+                            nullable: true
+                          max_distance:
+                            type: number
+                            nullable: true
+                          explosive_type:
+                            type: string
+                            format: nullable
+                          explosive_mass:
+                            type: number
+                            format: nullable
     GunStabilizer:
       type: object
       nullable: true
@@ -898,8 +901,15 @@ components:
           type: number
           nullable: true
         rotation_speed:
-          type: number
           nullable: true
+          description: Rotation speed, or a [min, max] pair for some ships
+          oneOf:
+          - type: number
+          - type: array
+            minItems: 2
+            maxItems: 2
+            items:
+              type: number
     Radar:
       type: object
       description: Radar installation details

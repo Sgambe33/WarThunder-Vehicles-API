@@ -1,8 +1,12 @@
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
+
+const IS_DEVELOP = (process.env.NODE_ENV || '').trim().toLowerCase() === 'develop';
+
 const express = require('express');
 const { default: rateLimit, ipKeyGenerator } = require('express-rate-limit');
+const { slowDown } = require('express-slow-down');
 const morgan = require('morgan');
 const { sequelize } = require('./utils/db');
 const { BLOCKED_USER_AGENTS } = require('./utils/constants');
@@ -14,37 +18,34 @@ app.use(express.json({ limit: '256kb' }));
 const accessLogStream = fs.createWriteStream(path.join(__dirname, 'access.log'), { flags: 'a' });
 app.use(morgan('combined', { stream: accessLogStream }));
 
-if (process.env.NODE_ENV !== 'production') {
+if (IS_DEVELOP) {
     app.set('json spaces', 2);
 }
 
-const makeLimiter = ({ windowMs, max, message }) => rateLimit({
-    windowMs,
-    max,
-    keyGenerator: (req) => req.ip || ipKeyGenerator(req),
+const keyGenerator = (req) => req.ip || ipKeyGenerator(req);
+
+const makeThrottle = ({ freePerMinute, stepMs, maxDelayMs }) => slowDown({
+    windowMs: 60 * 1000,
+    delayAfter: freePerMinute,
+    delayMs: (used) => (used - freePerMinute) * stepMs,
+    maxDelayMs,
+    skip: () => IS_DEVELOP,
+    keyGenerator,
+});
+
+const apiThrottle = makeThrottle({ freePerMinute: 60, stepMs: 100, maxDelayMs: 2000 });
+const assetThrottle = makeThrottle({ freePerMinute: 300, stepMs: 20, maxDelayMs: 1000 });
+
+const floodLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 600,
+    skip: () => IS_DEVELOP,
+    keyGenerator,
     standardHeaders: true,
     legacyHeaders: false,
-    message: { error: message },
-    handler: (req, res, next, options) => {
-        res.status(options.statusCode).json(options.message);
+    handler: (req, res) => {
+        res.status(429).json({ error: 'Too many requests. Please slow down.' });
     },
-});
-
-const burstLimiter = makeLimiter({
-    windowMs: 60 * 1000,
-    max: 120,
-    message: 'Too many requests in a short time. Please slow down.',
-});
-
-const domainLimiter = makeLimiter({
-    windowMs: 72 * 60 * 60 * 1000,
-    max: 10000,
-    message: 'Too many API requests. Please slow down.',
-});
-const assetLimiter = makeLimiter({
-    windowMs: 72 * 60 * 60 * 1000,
-    max: 10000,
-    message: 'Too many asset requests. Please slow down.',
 });
 
 app.use((req, res, next) => {
@@ -55,7 +56,7 @@ app.use((req, res, next) => {
     }
     next();
 });
-app.use(burstLimiter);
+app.use(floodLimiter);
 
 
 app.use('/api', (req, res, next) => {
@@ -66,11 +67,11 @@ app.use('/api', (req, res, next) => {
 fs.readdirSync(path.resolve(__dirname, 'routes')).forEach(file => {
     if (file.endsWith('.js')) {
         const handler_file = require(path.join(__dirname, 'routes', file));
-        app.use(`/api${handler_file.base_route}`, domainLimiter, handler_file.handler());
+        app.use(`/api${handler_file.base_route}`, apiThrottle, handler_file.handler());
     }
 });
 
-app.use('/assets', assetLimiter, express.static(path.join(__dirname, 'assets'), { maxAge: '7d' }));
+app.use('/assets', assetThrottle, express.static(path.join(__dirname, 'assets'), { maxAge: '7d' }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1d' }));
 
 app.use((req, res) => {
@@ -88,17 +89,14 @@ app.use((req, res) => {
 app.use((err, req, res, next) => {
     console.error(`[Error Handler] ${err.stack}`);
     res.set('Cache-Control', 'no-store');
-    res.status(err.status || 500).json({
-        error: process.env.NODE_ENV === 'production'
-            ? 'An unexpected server error occurred.'
-            : err.message
-    });
+    res.status(err.status || 500).json({ error: IS_DEVELOP ? err.message : 'An unexpected server error occurred.' });
 });
 
 const PORT = 3000;
 
 const server = app.listen(PORT, () => {
     console.log(`Server Started at http://localhost:${PORT}`);
+    console.log(IS_DEVELOP ? 'Mode: develop (NODE_ENV=develop), throttling DISABLED' : `Mode: production (NODE_ENV=${process.env.NODE_ENV || 'unset'}), throttling enabled`);
 });
 
 process.on('SIGTERM', () => {

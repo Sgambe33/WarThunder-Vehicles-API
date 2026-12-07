@@ -4,7 +4,17 @@
 
 >ℹ️ Due to issues with last hosting provider, the API has been moved to a new address: `https://wtvehiclesapi.duckdns.org/`
 
->⚠️ Due to user abuse I added rate limiting: 10K requests (separate for assets and JSON data) are allowed in a 72H window from the same domain/IP. Any attempt to bypass this limit (using VPN or domain/IP spoofing) will result in IP ban.  Users are **strongly** encouraged to implement some kind of caching, especially for assets. For larger traffic I suggest hosting the API yourself.
+>⚠️ **Rate limiting.** To prevent abuse, requests are throttled per IP address. Requests over the limit are slowed down, not blocked:
+>
+>| Traffic | Full speed | Above the limit |
+>|---|---|---|
+>| JSON data (`/api/...`) | 60 requests/minute | each extra request is delayed by 100 ms more than the last, up to 2 s |
+>| Assets (`/assets/...`) | 300 requests/minute | each extra request is delayed by 20 ms more than the last, up to 1 s |
+>| Bursts | about 5 requests/second, with short bursts allowed | extra requests are queued |
+>
+>Clients sending more than **600 requests/minute** get `HTTP 429 Too Many Requests` until the minute is over. Any attempt to bypass these limits (VPNs, rotating IPs, spoofed headers) will result in an IP ban.
+>
+>Users are **strongly** encouraged to cache responses, especially assets. For larger traffic I suggest hosting the API yourself.
 
 
 The War Thunder Vehicles API provides comprehensive data retrieval for all in-game vehicles, including hidden and event-specific vehicles. Access detailed information on vehicle performance, economic costs, armaments, and weapon presets. As the API is under active development, please note that some data may be subject to updates and corrections.
